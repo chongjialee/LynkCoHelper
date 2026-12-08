@@ -4,7 +4,7 @@
 
 ## 简介
 
-领克 App「我的-签到」自动化脚本，支持每日签到、签到状态、成长等级、任务进度、分享任务、积分查询，并可通过 Bark、飞书、钉钉、企业微信推送结果。
+领克 App「我的-签到」自动化脚本，支持每日签到、签到状态、成长等级、任务进度、分享任务、积分查询，并可通过 Bark、Server酱、飞书、钉钉、企业微信推送结果。
 
 模块划分：
 
@@ -14,7 +14,7 @@
 | `lynkco_login.py` | token 获取统一入口 `load_token()`，含账号密码/短信验证码全流程登录 |
 | `lynkco_sign.py` | 每日签到逻辑 |
 | `lynkco_share.py` | 分享任务逻辑（可选功能） |
-| `lynkco_notify.py` | Bark、飞书、钉钉、企业微信推送工具 |
+| `lynkco_notify.py` | Bark、Server酱、飞书、钉钉、企业微信推送工具 |
 | `lynkco_daily_tasks.py` | 顶层入口：编排签到 + 分享 + 积分查询并推送结果 |
 
 ## AppSecret 自动提取
@@ -76,6 +76,7 @@ pip install -r requirements.txt
   },
   "notify": {
     "barkKey": "",
+    "serverChanSendKey": "",
     "feiShuWebhook": "",
     "dingTalkWebhook": "",
     "weComWebhook": ""
@@ -85,7 +86,7 @@ pip install -r requirements.txt
 
 - `user`：账号相关凭据（token 至少需要一个，见下）。
 - `secrets`：领克 App 的应用级签名密钥（非个人凭证，但代码中不内置，必须自行配置），获取方式：运行 `tools/extract_appsecret_*.py` 自动提取，或抓包分析。每个字段都支持用同名大写环境变量覆盖（如 `LYNKCO_NATIVE_APP_KEY`）；也可用一个整合环境变量 `LYNKCO_APP_SECRETS`（值为与 `secrets` 结构相同的 JSON 字符串）一次性提供全部 4 个字段，适合 CI 只想配置一个 Secret 的场景（优先级：单独字段环境变量 > `LYNKCO_APP_SECRETS` > `env.json`）。均未配置时程序会直接报错退出。
-- `notify`：推送相关配置。支持 `barkKey`、`feiShuWebhook`、`dingTalkWebhook`、`weComWebhook`，也可使用环境变量 `LYNKCO_BARK_KEY`、`LYNKCO_FEISHU_WEBHOOK`、`LYNKCO_DINGTALK_WEBHOOK`、`LYNKCO_WECOM_WEBHOOK` 覆盖。未配置的渠道会跳过。
+- `notify`：推送相关配置。支持 `barkKey`、`serverChanSendKey`、`feiShuWebhook`、`dingTalkWebhook`、`weComWebhook`，也可使用环境变量 `LYNKCO_BARK_KEY`、`LYNKCO_SERVERCHAN_SENDKEY`、`LYNKCO_FEISHU_WEBHOOK`、`LYNKCO_DINGTALK_WEBHOOK`、`LYNKCO_WECOM_WEBHOOK` 覆盖。未配置的渠道会跳过。
 
 ### 3. 获取 token
 
@@ -110,6 +111,7 @@ python3 lynkco_daily_tasks.py    # 签到 + 分享 + 状态查询 + 按配置推
 | 变量 | 说明 |
 | --- | --- |
 | `LYNKCO_BARK_KEY` | Bark 推送的 Key，未配置则跳过推送（也可写入 `env.json` 的 `notify.barkKey`） |
+| `LYNKCO_SERVERCHAN_SENDKEY` | Server酱 推送的 Key，未配置则跳过推送（也可写入 `env.json` 的 `notify.serverChanSendKey`） |
 | `LYNKCO_FEISHU_WEBHOOK` | 飞书自定义机器人 Webhook，可选 |
 | `LYNKCO_DINGTALK_WEBHOOK` | 钉钉自定义机器人 Webhook，可选 |
 | `LYNKCO_WECOM_WEBHOOK` | 企业微信机器人 Webhook，可选 |
@@ -157,7 +159,7 @@ python3 geely_gric.py hb            # 验证 GRIC 请求；需要有效凭据和
      {"nativeAppKey":"...","nativeAppSecret":"...","nativeAppCode":"...","loginAppCode":"..."}
      ```
      （如果不想合并配置，也可改用 4 个独立的 `LYNKCO_NATIVE_APP_KEY` 等 Secret，同时修改 workflow 中的 `env` 字段）。
-   - 可选：`LYNKCO_BARK_KEY`、`LYNKCO_FEISHU_WEBHOOK`、`LYNKCO_DINGTALK_WEBHOOK`、`LYNKCO_WECOM_WEBHOOK`（daily-tasks 的通知渠道）。
+   - 可选：`LYNKCO_BARK_KEY`、`LYNKCO_SERVERCHAN_SENDKEY`、`LYNKCO_FEISHU_WEBHOOK`、`LYNKCO_DINGTALK_WEBHOOK`、`LYNKCO_WECOM_WEBHOOK`（daily-tasks 的通知渠道）。
 3. 可在 `Actions` 页面手动触发一次 workflow 验证。
 4. 仅配置 `LYNKCO_TOKEN` 时，token 失效后需要手动更新；配置 `refreshToken` 后可自动续期，仅需在其过期（约 30 天）时才需人工干预。
 

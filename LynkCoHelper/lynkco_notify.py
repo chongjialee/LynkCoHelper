@@ -4,10 +4,17 @@
 lynkco_daily_tasks.py 按需调用）：
     - build_markdown_report(result)：把任务结果字典组装成 Markdown 文案；
     - send_bark_notification(...)：把一段 Markdown 文案推送到 Bark；
-    - send_notifications(...)：按配置推送到 Bark、飞书、钉钉、企业微信。
+    - send_serverchan_notification(...)：把一段 Markdown 文案推送到 Server酱；
+    - send_notifications(...)：按配置推送到 Bark、Server酱、飞书、钉钉、企业微信。
 
-配置方式：环境变量 LYNKCO_BARK_KEY，或 env.json 的 notify.barkKey 字段
-（Bark App「我的」页面可查看），未配置时跳过推送并打印提示，不抛异常。
+配置方式：
+    - Bark      ：环境变量 LYNKCO_BARK_KEY，或 env.json 的 notify.barkKey
+                  （Bark App「我的」页面可查看），未配置时跳过推送并打印提示，不抛异常。
+    - Server酱  ：环境变量 LYNKCO_SERVERCHAN_SENDKEY（兼容
+                  PUSH_SERVER_CHAN_SEND_KEY / PUSH_KEY / SERVERCHAN_SEND_KEY），
+                  或 env.json 的 notify.serverChanSendKey。SendKey 以 SCT 开头走
+                  Server酱 Turbo（推微信等通道），以 sctp 开头走 Server酱³（推 App），
+                  接口地址按前缀自动选择。
 """
 import requests
 
@@ -16,6 +23,10 @@ from lynkco_common import env_value, load_env_data
 BARK_DEFAULT_BASE = "https://api.day.app"
 BARK_CONNECT_TIMEOUT = 5
 BARK_READ_TIMEOUT = 15
+
+SERVERCHAN_TURBO_BASE = "https://sctapi.ftqq.com"
+SERVERCHAN_SC3_HOST = "push.ft07.com"
+SERVERCHAN_TITLE_MAX = 32
 
 
 def _notify_value(env_names, config_key):
@@ -43,6 +54,40 @@ def _post_json(url, payload):
         return response.json()
     except ValueError:
         return {"status_code": response.status_code}
+
+
+def _post_form(url, payload):
+    """POST url-encoded form data without inheriting a desktop proxy."""
+    session = requests.Session()
+    session.trust_env = False
+    response = session.post(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"},
+        timeout=(BARK_CONNECT_TIMEOUT, BARK_READ_TIMEOUT),
+    )
+    response.raise_for_status()
+    try:
+        return response.json()
+    except ValueError:
+        return {"status_code": response.status_code}
+
+
+def _serverchan_endpoint(send_key: str) -> str:
+    """Build the Server酱 send URL, auto-selecting Turbo or SC3 by SendKey prefix."""
+    key = (send_key or "").strip()
+    if not key:
+        return ""
+    if key.startswith("sctp"):
+        uid = ""
+        for char in key[len("sctp"):]:
+            if not char.isdigit():
+                break
+            uid += char
+        if uid:
+            return f"https://{uid}.{SERVERCHAN_SC3_HOST}/send/{key}.send"
+        return ""
+    return f"{SERVERCHAN_TURBO_BASE}/{key}.send"
 
 
 def _extract_point(energy_resp: dict) -> str:
@@ -186,6 +231,36 @@ def send_bark_notification(title: str, markdown_body: str, group: str = "LynkCo�
     return resp.json()
 
 
+def send_serverchan_notification(title: str, markdown_body: str, send_key: str = None,
+                                 open_url: str = None) -> dict:
+    """
+    通过 Server酱 推送 Markdown 正文。SendKey 以 sctp 开头时走 Server酱³
+    （独立 App），其余按 Server酱 Turbo 处理（推微信/企业微信等通道）。
+    send_key 不传则读取 LYNKCO_SERVERCHAN_SENDKEY，未配置时返回
+    {"skipped": True} 且不抛异常。
+    """
+    send_key = send_key or _notify_value(
+        ("LYNKCO_SERVERCHAN_SENDKEY", "PUSH_SERVER_CHAN_SEND_KEY",
+         "SERVERCHAN_SEND_KEY", "PUSH_KEY"),
+        "serverChanSendKey",
+    )
+    if not send_key:
+        return {"skipped": True}
+
+    url = _serverchan_endpoint(send_key)
+    if not url:
+        print("[提示] Server酱³ SendKey 格式异常（sctp 前缀后缺少 uid），跳过推送。")
+        return {"skipped": True, "error": "unrecognized ServerChan SendKey"}
+
+    body = markdown_body
+    if open_url:
+        body += f"\n\n[打开详情]({open_url})"
+
+    # Server酱 标题上限 32 字符，超长会被服务端截断或拒绝；正文参数名为 desp。
+    payload = {"title": title[:SERVERCHAN_TITLE_MAX], "desp": body}
+    return _post_form(url, payload)
+
+
 def send_wecom_notification(title: str, markdown_body: str, webhook: str = None,
                             open_url: str = None) -> dict:
     """Send Markdown to an enterprise WeChat robot."""
@@ -239,6 +314,7 @@ def send_notifications(title: str, markdown_body: str, *, group: str = "LynkCo�
         "bark": lambda: send_bark_notification(
             title, markdown_body, group=group, icon=icon, open_url=open_url
         ),
+        "serverchan": lambda: send_serverchan_notification(title, markdown_body, open_url=open_url),
         "feishu": lambda: send_feishu_notification(title, markdown_body, open_url=open_url),
         "dingtalk": lambda: send_dingtalk_notification(title, markdown_body, open_url=open_url),
         "wecom": lambda: send_wecom_notification(title, markdown_body, open_url=open_url),

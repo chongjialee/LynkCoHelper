@@ -8,6 +8,7 @@ __pycache__/
 
 # Distribution / packaging
 .Python
+.venv
 build/
 develop-eggs/
 dist/
@@ -117,6 +118,7 @@ dmypy.json
 
 # 敏感信息：账号密码/登录token/自定义签名密钥，不应提交到仓库
 /LynkCoHelper/env.json
+/LynkCoHelper/env.json.153
 /LynkCoHelper/geely_env.json
 /LynkCoHelper/beta/
 

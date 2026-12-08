@@ -43,6 +43,8 @@ jobs:
         LYNKCO_DEVICE_ID: ${{ secrets.LYNKCO_DEVICE_ID }}
         # Bark 推送 key，详见 lynkco_notify.py
         LYNKCO_BARK_KEY: ${{ secrets.LYNKCO_BARK_KEY }}
+        # Server酱 推送 key，详见 lynkco_notify.py
+        LYNKCO_SERVERCHAN_SENDKEY: ${{ secrets.LYNKCO_SERVERCHAN_SENDKEY }}
         LYNKCO_FEISHU_WEBHOOK: ${{ secrets.LYNKCO_FEISHU_WEBHOOK }}
         LYNKCO_DINGTALK_WEBHOOK: ${{ secrets.LYNKCO_DINGTALK_WEBHOOK }}
         LYNKCO_WECOM_WEBHOOK: ${{ secrets.LYNKCO_WECOM_WEBHOOK }}

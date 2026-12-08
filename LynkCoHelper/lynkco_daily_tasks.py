@@ -87,7 +87,7 @@ def run_daily_tasks(token: str, do_share: bool = True) -> dict:
 def run_and_notify() -> dict:
     """
     完整入口：加载 token -> 执行每日任务(run_daily_tasks) -> 组装 Markdown
-    -> 推送到已配置的通知渠道（Bark、飞书、钉钉、企业微信）。
+    -> 推送到已配置的通知渠道（Bark、Server酱、飞书、钉钉、企业微信）。
 
     每日任务固定包含"签到+分享"两项（分享接口每日有加分次数上限，重复
     调用不会重复加分）。
