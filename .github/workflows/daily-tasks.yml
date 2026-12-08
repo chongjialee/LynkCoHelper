@@ -11,11 +11,13 @@
 name: LynkCoHelperRunner
 
 on:
-  schedule:
-    # 每天 UTC 0:00（北京时间 8:00）执行，GitHub 调度有延迟（可能延后数分钟到
-    # 数小时）。需要精确触发可用 iOS 快捷指令等定时调用 GitHub API 主动触发
+  # schedule:
+    # 每天 UTC 2:33（北京时间 10:33）执行，GitHub 对 schedule 调度有延迟
+    # 可能延后数分钟到数小时, 实测低活跃仓库会延迟 5~8 小时，或偶发整天不调度。
+    # 需要精确触发可用 iOS 快捷指令等定时调用 GitHub API 主动触发
     # （注意：API 路径中的 workflow 文件名需与本文件名保持一致）。
-    - cron: "0 0 * * *"
+    # UTC 与北京时间相差 8 小时。
+    # - cron: "33 2 * * *"
   workflow_dispatch:
 
 jobs:
